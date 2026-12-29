@@ -114,7 +114,7 @@ internal sealed interface StudioInput {
      * package, or a feature/field name that cannot become a Kotlin identifier.
      * [parameter] says which input it came from so the recipe can name it in the
      * user-facing message; [clashesWith] is set when a field name is a valid identifier
-     * but collides with that fixed member of the generated model.
+     * but collides with that member of the generated model.
      */
     data class InvalidName(
         val parameter: NameParameter,
@@ -173,7 +173,7 @@ internal fun studioSettings(
         ?: return StudioInput.InvalidName(NameParameter.FEATURE, featureName)
     val field = WizardInputValidation.normalizeIdentifier(fieldName)
         ?: return StudioInput.InvalidName(NameParameter.FIELD, fieldName)
-    WizardInputValidation.templateMemberCollision(field)?.let { member ->
+    WizardInputValidation.templateMemberCollision(field, feature)?.let { member ->
         return StudioInput.InvalidName(NameParameter.FIELD, fieldName, clashesWith = member)
     }
 

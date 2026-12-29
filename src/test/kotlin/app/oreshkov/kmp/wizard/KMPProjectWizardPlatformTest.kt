@@ -2,16 +2,21 @@ package app.oreshkov.kmp.wizard
 
 import app.oreshkov.kmp.wizard.license.KMPLicense
 import app.oreshkov.kmp.wizard.template.ProjectStructureGenerator
+import com.intellij.ide.util.projectWizard.WizardContext
+import com.intellij.ide.wizard.NewProjectWizardStepPanel
 import com.intellij.notification.Notification
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.notification.Notifications
+import com.intellij.openapi.ui.ComponentValidator
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.util.ui.UIUtil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.nio.file.Path
+import javax.swing.JTextField
 import kotlin.io.path.createTempDirectory
 
 /**
@@ -116,6 +121,36 @@ class KMPProjectWizardPlatformTest : BasePlatformTestCase() {
         assertEquals(1, received.size)
         assertEquals(NotificationType.ERROR, received[0].type)
         assertEquals(KMPWizardBundle.message("notify.failure.content", "disk full"), received[0].content)
+    }
+
+    // ── The form: a check that depends on two inputs ─────────────────────────
+
+    fun testFieldThatRepeatsTheFeatureIdIsRejectedWhicheverInputChanges() {
+        val step = KMPProjectWizard().createStep(WizardContext(null, testRootDisposable))
+        val form = NewProjectWizardStepPanel(step).component
+        val inputs = UIUtil.findComponentsOfType(form, JTextField::class.java)
+        val feature = inputs.single { it.text == "note" }
+        val field = inputs.single { it.text == "content" }
+        fun clash(member: String) =
+            KMPWizardBundle.message("settings.field.error.templateMember", field.text, member)
+        fun shownError() = ComponentValidator.getInstance(field).get().validationInfo?.message
+        fun errorOnCreate() = form.validateAll().firstOrNull { it.component === field }?.message
+
+        assertNull(errorOnCreate())
+
+        field.text = "note_id"
+        assertEquals("typing the field", clash("noteId"), shownError())
+        assertEquals("Create must be refused too", clash("noteId"), errorOnCreate())
+
+        feature.text = "task"
+        assertNull("another feature clears the error", shownError())
+        assertNull(errorOnCreate())
+
+        field.text = "order_id"
+        assertNull(shownError())
+        feature.text = "order"
+        assertEquals("typing the feature", clash("orderId"), shownError())
+        assertEquals(clash("orderId"), errorOnCreate())
     }
 
     // ── Pro entitlement gate ─────────────────────────────────────────────────

@@ -6,13 +6,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Keeps [WizardInputValidation.TEMPLATE_RESERVED_FIELDS] and
+ * Keeps [WizardInputValidation.TEMPLATE_RESERVED_FIELDS],
+ * [WizardInputValidation.TEMPLATE_FEATURE_DERIVED_MEMBERS] and
  * [WizardInputValidation.TEMPLATE_FIELD_DERIVED_SUFFIXES] in sync with the bundled
  * templates.
  *
- * Every class that declares `val {{FIELD_NAME}}:` is scanned for its other members: a
- * fixed one (`id`, `saveError`) is a name the user's field must not render to, and a
- * placeholder-derived one (`{{FIELD_NAME}}Touched`) is a suffix that can collide in turn.
+ * Every class that declares `val {{FIELD_NAME}}:`, or a member derived from it such as
+ * `val {{FIELD_NAME}}Touched:`, is scanned for its other members. A fixed one (`id`,
+ * `saveError`) or one named after the feature (`{{FEATURE_NAME_CAMEL}}Id`) is a name the
+ * user's field must not render to, and one derived from the field
+ * (`{{FIELD_NAME}}Touched`) is a suffix that can collide in turn.
  * A `ledgerVersion` bump that adds such a member then fails here instead of shipping a
  * wizard that accepts a field name whose project doesn't compile.
  */
@@ -20,6 +23,7 @@ class TemplateMemberDriftTest {
 
     @Test fun `reserved field names match the members declared next to the field`() {
         val fixed = sortedSetOf<String>()
+        val fromFeature = sortedSetOf<String>()
         val suffixes = sortedSetOf<String>()
         var scopes = 0
 
@@ -31,7 +35,8 @@ class TemplateMemberDriftTest {
             for (field in FIELD_DECLARATION.findAll(text)) {
                 scopes++
                 val members = declarationScope(text, field.range.first)
-                MEMBER.findAll(members).map { it.groupValues[1] }.filterNot { "PH_" in it }.forEach { fixed += it }
+                MEMBER.findAll(members).map { it.groupValues[1] }.filterNot { "PH_FIELD_NAME" in it }
+                    .forEach { if ("PH_" in it) fromFeature += it else fixed += it }
                 DERIVED_MEMBER.findAll(members).forEach { suffixes += it.groupValues[1] }
             }
         }
@@ -40,6 +45,12 @@ class TemplateMemberDriftTest {
         assertEquals(
             "Members declared next to {{FIELD_NAME}} drifted from TEMPLATE_RESERVED_FIELDS",
             WizardInputValidation.TEMPLATE_RESERVED_FIELDS.toSortedSet(), fixed,
+        )
+        assertEquals(
+            "Members named after the feature drifted from TEMPLATE_FEATURE_DERIVED_MEMBERS",
+            WizardInputValidation.TEMPLATE_FEATURE_DERIVED_MEMBERS
+                .map { it.replace(PLACEHOLDER, "PH_$1_PH") }.toSortedSet(),
+            fromFeature,
         )
         assertEquals(
             "Members derived from {{FIELD_NAME}} drifted from TEMPLATE_FIELD_DERIVED_SUFFIXES",
@@ -64,7 +75,12 @@ class TemplateMemberDriftTest {
                 scope.append('\n').append(topLevel(text, bodyOpen, matchingBracket(text, bodyOpen)))
             }
         } else {
-            val ctorClose = text.lastIndexOf(')', open)
+            var ctorClose = text.lastIndexOf(')', open)
+            // `) : ViewModel() {` — step over the supertype's call to the constructor's own `)`.
+            if (ctorClose >= 0 && text.substring(ctorClose + 1, open).isBlank()) {
+                SUPERTYPE_BEFORE_CALL.find(text.substring(0, enclosingBracket(text, ctorClose)))
+                    ?.let { ctorClose = it.range.first }
+            }
             if (ctorClose >= 0 && CONSTRUCTOR_BEFORE_BODY.matches(text.substring(ctorClose + 1, open))) {
                 val ctorOpen = enclosingBracket(text, ctorClose)
                 scope.append('\n').append(topLevel(text, ctorOpen, ctorClose))
@@ -118,10 +134,11 @@ class TemplateMemberDriftTest {
 
     private companion object {
         val PLACEHOLDER = Regex("""\{\{([A-Z_]+)}}""")
-        val FIELD_DECLARATION = Regex("""\b(?:val|var)\s+PH_FIELD_NAME_PH\s*:""")
+        val FIELD_DECLARATION = Regex("""\b(?:val|var)\s+PH_FIELD_NAME_PH\w*\s*:""")
         val MEMBER = Regex("""\b(?:val|var)\s+([A-Za-z_]\w*)\s*:""")
         val DERIVED_MEMBER = Regex("""\b(?:val|var)\s+PH_FIELD_NAME_PH(\w+)\s*:""")
         val BODY_AFTER_CONSTRUCTOR = Regex("""\s*(?::[^{}\n]*)?\{""")
+        val SUPERTYPE_BEFORE_CALL = Regex("""\)\s*:\s*[\w.]+$""")
         val CONSTRUCTOR_BEFORE_BODY = Regex("""\s*(?::[^{}\n]*)?""")
     }
 }

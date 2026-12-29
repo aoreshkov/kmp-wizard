@@ -61,7 +61,7 @@ object TemplateRenderer {
         // which would render a project that cannot compile. Fail before writing anything.
         requireGeneratableIdentifier("Feature name", settings.featureName, featurePascal)
         requireGeneratableIdentifier("Field name", settings.fieldName, fieldCamel)
-        val fieldCollision = WizardInputValidation.templateMemberCollision(settings.fieldName)
+        val fieldCollision = WizardInputValidation.templateMemberCollision(settings.fieldName, settings.featureName)
         require(fieldCollision == null) {
             "Field name \"${settings.fieldName}\" clashes with the generated member \"$fieldCollision\"."
         }

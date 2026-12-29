@@ -255,8 +255,10 @@ class StudioProjectScaffoldTest {
         assertEquals(StudioInput.InvalidName(NameParameter.FIELD, "id", clashesWith = "id"), names(feature = "note", field = "id"))
         assertEquals(StudioInput.InvalidName(NameParameter.FIELD, "Updated At", clashesWith = "updatedAt"),
             names(feature = "note", field = "Updated At"))
-        assertEquals(StudioInput.InvalidName(NameParameter.FIELD, "save", clashesWith = "saveError"),
-            names(feature = "note", field = "save"))
+        assertEquals(StudioInput.InvalidName(NameParameter.FIELD, "Save Error", clashesWith = "saveError"),
+            names(feature = "note", field = "Save Error"))
+        assertEquals(StudioInput.InvalidName(NameParameter.FIELD, "My Feature Id", clashesWith = "myFeatureId"),
+            names(feature = "My Feature", field = "My Feature Id"))
     }
 
     @Test fun `packages Studio accepts but the Kotlin project cannot use are rejected first`() {
