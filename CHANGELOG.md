@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- **Create checks every text box again.** In IntelliJ IDEA, the package, feature and test value were checked only while you typed, so Create could go ahead with a value the form had marked as wrong.
 - **A field named `index` no longer breaks the generated project's tests.** The shared test fixtures did not compile with that name.
 - **Generated projects keep unsaved text when Android kills the app in the background.** Before, the restored edit screen came back empty when adding an item, or showed the stored text again when editing one.
 - **The packaged desktop app of a generated project can read and save the theme setting.** Its trimmed Java runtime lacked the `jdk.unsupported` module that DataStore needs. `./gradlew :desktopApp:run` was not affected.

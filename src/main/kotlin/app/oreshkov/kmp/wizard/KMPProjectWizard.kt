@@ -39,6 +39,8 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.platform.ide.progress.withBackgroundProgress
+import com.intellij.ui.components.JBTextField
+import com.intellij.ui.dsl.builder.Cell
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
@@ -387,6 +389,34 @@ class KMPProjectWizard : GeneratorNewProjectWizard {
             }
         }
 
+        /**
+         * Runs [check] on the trimmed text both on input and on Create, which runs only the
+         * apply-time validations. (`validationInfo` registers both, but is experimental API.)
+         */
+        private fun Cell<JBTextField>.validateText(
+            check: ValidationInfoBuilder.(String) -> ValidationInfo?,
+        ): Cell<JBTextField> =
+            validationOnInput { check(it.text.trim()) }
+                .validationOnApply { check(it.text.trim()) }
+
+        private fun ValidationInfoBuilder.validatePackageName(name: String): ValidationInfo? = when {
+            name.isBlank() -> error(KMPWizardBundle.message("settings.package.error.empty"))
+            !WizardInputValidation.isWellFormedPackageName(name) ->
+                error(KMPWizardBundle.message("settings.package.error.invalid"))
+            else -> WizardInputValidation.reservedPackageSegments(name).firstOrNull()?.let { word ->
+                error(KMPWizardBundle.message("settings.package.error.reserved", word))
+            }
+        }
+
+        private fun ValidationInfoBuilder.validateFeatureName(name: String): ValidationInfo? = when {
+            name.isBlank() -> error(KMPWizardBundle.message("settings.feature.error.empty"))
+            !WizardInputValidation.isWellFormedIdentifier(name) ->
+                error(KMPWizardBundle.message("settings.identifier.error.charset"))
+            WizardInputValidation.isReservedIdentifier(name) ->
+                error(KMPWizardBundle.message("settings.identifier.error.reserved", name))
+            else -> null
+        }
+
         private fun ValidationInfoBuilder.validateFieldName(name: String): ValidationInfo? = when {
             name.isBlank() -> error(KMPWizardBundle.message("settings.field.error.empty"))
             !WizardInputValidation.isWellFormedIdentifier(name) ->
@@ -404,34 +434,14 @@ class KMPProjectWizard : GeneratorNewProjectWizard {
                     textField()
                         .bindText(packageNameProperty)
                         .comment(KMPWizardBundle.message("settings.package.comment"))
-                        .validationOnInput {
-                            val pkg = it.text.trim()
-                            when {
-                                pkg.isBlank() -> error(KMPWizardBundle.message("settings.package.error.empty"))
-                                !WizardInputValidation.isWellFormedPackageName(pkg) ->
-                                    error(KMPWizardBundle.message("settings.package.error.invalid"))
-                                else -> WizardInputValidation.reservedPackageSegments(pkg).firstOrNull()?.let { word ->
-                                    error(KMPWizardBundle.message("settings.package.error.reserved", word))
-                                }
-                            }
-                        }
+                        .validateText { validatePackageName(it) }
                 }
 
                 row(KMPWizardBundle.message("settings.feature.label")) {
                     textField()
                         .bindText(featureNameProperty)
                         .comment(KMPWizardBundle.message("settings.feature.comment"))
-                        .validationOnInput {
-                            val name = it.text.trim()
-                            when {
-                                name.isBlank() -> error(KMPWizardBundle.message("settings.feature.error.empty"))
-                                !WizardInputValidation.isWellFormedIdentifier(name) ->
-                                    error(KMPWizardBundle.message("settings.identifier.error.charset"))
-                                WizardInputValidation.isReservedIdentifier(name) ->
-                                    error(KMPWizardBundle.message("settings.identifier.error.reserved", name))
-                                else -> null
-                            }
-                        }
+                        .validateText { validateFeatureName(it) }
                 }
 
                 row(KMPWizardBundle.message("settings.field.label")) {
@@ -442,20 +452,15 @@ class KMPProjectWizard : GeneratorNewProjectWizard {
                         // re-check this field. A custom requestor replaces the default one, hence both.
                         .validationRequestor(WHEN_TEXT_CHANGED)
                         .validationRequestor(WHEN_PROPERTY_CHANGED(featureNameProperty))
-                        // On input and on Create: Create runs only the apply-time validations.
-                        // (`validationInfo` registers both, but is experimental API.)
-                        .validationOnInput { validateFieldName(it.text.trim()) }
-                        .validationOnApply { validateFieldName(it.text.trim()) }
+                        .validateText { validateFieldName(it) }
                 }
 
                 row(KMPWizardBundle.message("settings.testValue.label")) {
                     textField()
                         .bindText(testValueNameProperty)
                         .comment(KMPWizardBundle.message("settings.testValue.comment"))
-                        .validationOnInput {
-                            if (it.text.trim().isBlank()) {
-                                error(KMPWizardBundle.message("settings.testValue.error.empty"))
-                            } else null
+                        .validateText {
+                            if (it.isBlank()) error(KMPWizardBundle.message("settings.testValue.error.empty")) else null
                         }
                 }
 
