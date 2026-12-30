@@ -24,7 +24,9 @@ Run a single test (Gradle test filter):
 ./gradlew test --tests "*TemplateRendererTest.feature name camel is camelCase*"
 ```
 
-JVM toolchain is 21. Targets IntelliJ `2026.1.1`, `sinceBuild=261`.
+JVM toolchain is 21. Compiles against IntelliJ `2026.2`, `sinceBuild=262`.
+
+`runIde` launches a newer IDEA (`run-ide-version` in `libs.versions.toml`) through `runIdeLatest`, because no 2026.2 IDEA can sync a generated project (AGP version). `IdeSupport.kt` holds the oldest IDEA that can, and the wizard warns on anything older. `IdeSupportTest` fails when a ledger bump changes the AGP line, so that the minimum is looked up again.
 
 ## The two-repo template pipeline (most important concept)
 

@@ -4,25 +4,29 @@ intellij-platform   = "2.20.1"
 # Compile against the LOWEST supported IDE, not the newest: the Plugin Verifier
 # flags any API introduced after sinceBuild, and Android Studio trails IntelliJ
 # IDEA by a full branch (see intellij-since-build).
-intellij-ide        = "2026.1"
-# 261, not 262, because Android Studio trails IntelliJ IDEA by a branch: Quail
-# (2026.1.x) is AI-261, and Quail 2 is the oldest Android Studio that opens the
-# projects ledger v1.11.0 generates (AGP 9.3.3). Stable Android Studio reached 262
-# with Rabbit (2026.2, Oct 2026); raise this floor only once dropping every Quail
-# user is acceptable.
-intellij-since-build = "261"
+intellij-ide        = "2026.2"
+# 262, not 263, because Android Studio trails IntelliJ IDEA by a branch: Rabbit
+# (2026.2.x), stable since Oct 2026, is AI-262, and Stingray (263) is not stable yet.
+# IntelliJ IDEA older than 2026.3.2 installs the plugin too but cannot sync a generated
+# project, so the wizard warns there (IdeSupport.kt).
+intellij-since-build = "262"
 # Marketplace org.jetbrains.android, needed for the Android Studio wizard path
 # (com.android.tools.idea.wizard.template). Not a bundled plugin: the unified
 # IntelliJ IDEA distribution ships only android-gradle-dsl, so the real Android
 # plugin is resolved from the Marketplace. Keep this an EXACT build match for
-# intellij-ide — 2026.1 is IU-261.22158.277 — or the sandbox IDE refuses to load it.
-android-plugin       = "261.22158.277"
+# intellij-ide — 2026.2 is IU-262.8665.258 — or the sandbox IDE refuses to load it.
+android-plugin       = "262.8665.258"
+# What `runIde` launches: an IntelliJ IDEA that can sync what the pinned ledger generates
+# (AGP 9.4.1), which intellij-ide cannot. Its Android plugin is again an exact build match
+# (2026.3.2 is IU-263.9005.84), without the OS/CPU suffix that the build script adds.
+run-ide-version        = "2026.3.2"
+run-ide-android-plugin = "263.9005.84"
 # Android Studio releases the Plugin Verifier checks (verifyPlugin) — recommended()
 # never selects Android Studio. Bump manually from the Android Studio releases list
 # (plugins.jetbrains.com/docs/intellij/android-studio-releases-list.html): "stable" =
 # newest stable release, "next" = newest build on the following branch (canary/RC).
-android-studio-stable = "2026.2.2.10"
-android-studio-next   = "2026.3.1.2"
+android-studio-stable = "2026.2.3.7"
+android-studio-next   = "2026.3.1.7"
 changelog            = "2.5.0"
 junit               = "4.13.2"
 

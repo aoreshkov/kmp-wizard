@@ -39,7 +39,8 @@ Every generated project is a complete, buildable KMP app:
 Install from [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/31786):
 **Settings → Plugins → Marketplace → search "KMP Project Wizard"**.
 
-Requires IntelliJ IDEA 2026.1 or newer.
+Requires IntelliJ IDEA 2026.2 or Android Studio Rabbit (2026.2.1) or newer. To sync a
+generated project, IntelliJ IDEA must be 2026.3.2 or newer; the wizard warns you if it is older.
 
 ## Usage
 

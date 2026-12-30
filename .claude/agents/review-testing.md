@@ -38,7 +38,7 @@ and identify untested behavior — don't re-review the implementation's design.
 Confirm current guidance via WebSearch / WebFetch and record the as-of date:
 - JUnit docs (JUnit 4 vs JUnit 5/Jupiter current recommendation and migration).
 - IntelliJ Platform testing docs (`plugins.jetbrains.com/docs/intellij/…`,
-  testing-plugins / `TestFrameworkType`) for the supported approach on 261+.
+  testing-plugins / `TestFrameworkType`) for the supported approach on 262+.
 - Kotlin test guidance.
 
 ## Review checklist

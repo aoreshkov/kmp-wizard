@@ -2,6 +2,7 @@ package app.oreshkov.kmp.wizard
 
 import app.oreshkov.kmp.wizard.license.KMPLicense
 import app.oreshkov.kmp.wizard.template.ProjectStructureGenerator
+import com.intellij.icons.AllIcons
 import com.intellij.ide.util.projectWizard.WizardContext
 import com.intellij.ide.wizard.AbstractNewProjectWizardStep
 import com.intellij.ide.wizard.GeneratorNewProjectWizard
@@ -13,6 +14,7 @@ import com.intellij.ide.wizard.NewProjectWizardChainStep.Companion.nextStep
 import com.intellij.execution.executors.DefaultRunExecutor
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
+import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.diagnostic.logger
@@ -40,8 +42,10 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.platform.ide.progress.withBackgroundProgress
 import com.intellij.ui.components.JBTextField
+import com.intellij.ui.dsl.builder.AlignY
 import com.intellij.ui.dsl.builder.Cell
 import com.intellij.ui.dsl.builder.Panel
+import com.intellij.ui.dsl.builder.RightGap
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.layout.ValidationInfoBuilder
@@ -430,6 +434,16 @@ class KMPProjectWizard : GeneratorNewProjectWizard {
 
         override fun setupUI(builder: Panel) {
             with(builder) {
+                val ide = ApplicationInfo.getInstance()
+                if (!IdeSupport.canSyncGeneratedProject(ide.build)) {
+                    row {
+                        icon(AllIcons.General.Warning)
+                            .align(AlignY.TOP)
+                            .gap(RightGap.SMALL)
+                        text(KMPWizardBundle.message("ide.warning.cannotSync", ide.fullVersion, IdeSupport.MIN_IDEA_VERSION))
+                    }
+                }
+
                 row(KMPWizardBundle.message("settings.package.label")) {
                     textField()
                         .bindText(packageNameProperty)

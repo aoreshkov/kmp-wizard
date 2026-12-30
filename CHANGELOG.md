@@ -6,7 +6,8 @@
 
 ### Changed
 
-- **Generated projects need IntelliJ IDEA 2026.3.2 or Android Studio Quail 4 (2026.1.4) to open.** They now use AGP 9.4.1 (up from 9.3.3), and older IDEs refuse it during Gradle sync. The plugin itself still installs on 2026.1 and later.
+- **The plugin now needs IntelliJ IDEA 2026.2 or Android Studio Rabbit (2026.2.1).** Older versions, including Android Studio Quail, keep the last compatible release, 1.9.4.
+- **Generated projects need IntelliJ IDEA 2026.3.2 or Android Studio Rabbit to sync.** They now use AGP 9.4.1 (up from 9.3.3), which older versions of IntelliJ IDEA refuse. There, the wizard shows a warning before you create the project.
 - **Ledger pin bumped to `v1.12.1`.** On a wide window, the pane beside the list now shows a hint until an item or the add screen opens there. The packaged desktop app starts faster, and its window redraws in step with a resize on Windows and macOS. Release packaging is now `packageReleaseDistributionForCurrentOS`. Dependency upgrades: Compose Multiplatform 1.13.0 (which needs Android `compileSdk` 37.1), Material3 1.13.0, AGP 9.4.1, Compose Hot Reload 1.3.0, KSP 2.3.16 and Gradle 9.9.4.
 - **The field names the wizard rejects follow the new edit screen.** `saved_state_handle`, `seeded`, `programmatic_text` and `ui_state` now clash with generated members and are rejected; `is_valid` no longer clashes and is accepted. A field named after the feature's own members, such as `note_id` for the feature `note`, is rejected too, and in IntelliJ IDEA the check runs again when you change the feature name.
 
