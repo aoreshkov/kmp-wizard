@@ -123,7 +123,54 @@ class KMPProjectWizardPlatformTest : BasePlatformTestCase() {
         assertEquals(KMPWizardBundle.message("notify.failure.content", "disk full"), received[0].content)
     }
 
-    // ── The form: a check that depends on two inputs ─────────────────────────
+    // ── The form: checks run while typing and again on Create ────────────────
+
+    fun testEveryTextBoxIsCheckedWhileTypingAndOnCreate() {
+        val step = KMPProjectWizard().createStep(WizardContext(null, testRootDisposable))
+        val form = NewProjectWizardStepPanel(step).component
+        val inputs = UIUtil.findComponentsOfType(form, JTextField::class.java)
+        fun message(key: String, vararg args: Any) = KMPWizardBundle.message(key, *args)
+
+        fun check(isBox: (String) -> Boolean, vararg rejected: Pair<String, String>) {
+            val box = inputs.single { isBox(it.text) }
+            val valid = box.text
+            fun shownError() = ComponentValidator.getInstance(box).get().validationInfo?.message
+            fun errorOnCreate() = form.validateAll().firstOrNull { it.component === box }?.message
+
+            assertNull("'$valid' is a valid default", errorOnCreate())
+            for ((text, expected) in rejected) {
+                box.text = text
+                assertEquals("typing '$text'", expected, shownError())
+                assertEquals("Create with '$text'", expected, errorOnCreate())
+            }
+            box.text = valid
+            assertNull("'$valid' clears the error", shownError())
+            assertNull(errorOnCreate())
+        }
+
+        check(
+            { it.startsWith(WizardInputValidation.DEFAULT_PACKAGE_PREFIX) },
+            " " to message("settings.package.error.empty"),
+            "Nope" to message("settings.package.error.invalid"),
+            "com.example.object" to message("settings.package.error.reserved", "object"),
+        )
+        check(
+            { it == "note" },
+            " " to message("settings.feature.error.empty"),
+            "My Note" to message("settings.identifier.error.charset"),
+            "object" to message("settings.identifier.error.reserved", "object"),
+        )
+        check(
+            { it == "content" },
+            " " to message("settings.field.error.empty"),
+            "My Field" to message("settings.identifier.error.charset"),
+            "object" to message("settings.identifier.error.reserved", "object"),
+        )
+        check(
+            { it == "Buy groceries" },
+            " " to message("settings.testValue.error.empty"),
+        )
+    }
 
     fun testFieldThatRepeatsTheFeatureIdIsRejectedWhicheverInputChanges() {
         val step = KMPProjectWizard().createStep(WizardContext(null, testRootDisposable))
