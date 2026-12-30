@@ -8,6 +8,7 @@ import com.intellij.notification.Notification
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.notification.Notifications
+import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.ui.ComponentValidator
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -16,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.nio.file.Path
+import javax.swing.JEditorPane
 import javax.swing.JTextField
 import kotlin.io.path.createTempDirectory
 
@@ -121,6 +123,18 @@ class KMPProjectWizardPlatformTest : BasePlatformTestCase() {
         assertEquals(1, received.size)
         assertEquals(NotificationType.ERROR, received[0].type)
         assertEquals(KMPWizardBundle.message("notify.failure.content", "disk full"), received[0].content)
+    }
+
+    // ── The form: the warning on an IDE that cannot sync the result ──────────
+
+    fun testFormWarnsExactlyWhenThisIdeCannotSyncTheProject() {
+        val step = KMPProjectWizard().createStep(WizardContext(null, testRootDisposable))
+        val form = NewProjectWizardStepPanel(step).component
+        // The version a warning names as the minimum appears nowhere else in the form.
+        val warned = UIUtil.findComponentsOfType(form, JEditorPane::class.java)
+            .any { IdeSupport.MIN_IDEA_VERSION in it.text }
+
+        assertEquals(!IdeSupport.canSyncGeneratedProject(ApplicationInfo.getInstance().build), warned)
     }
 
     // ── The form: checks run while typing and again on Create ────────────────

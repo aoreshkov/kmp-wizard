@@ -39,13 +39,13 @@ WebSearch / WebFetch against authoritative sources and record the as-of date:
 - IntelliJ Platform SDK docs (`plugins.jetbrains.com/docs/intellij/…`).
 - The platform blog (`blog.jetbrains.com`) for deprecations and migration notes.
 - Release/API notes relevant to the target build (the plugin targets IntelliJ
-  IDEA **2026.1.1**, `sinceBuild=261`, open `untilBuild`).
+  IDEA **2026.2**, `sinceBuild=262`, open `untilBuild`).
 
 ## Review checklist
 
 - **Wizard API currency:** Is `GeneratorNewProjectWizard` / the
   `AbstractNewProjectWizardStep` chain still the recommended approach, or has the
-  New Project Wizard API changed/deprecated anything for 261+?
+  New Project Wizard API changed/deprecated anything for 262+?
 - **Threading model:** EDT vs background — correct use of `Dispatchers.EDT`,
   `withBackgroundProgress`, modality, and read/write action rules. Flag any
   blocking work on EDT or VFS/PSI access off the proper thread.
@@ -60,7 +60,7 @@ WebSearch / WebFetch against authoritative sources and record the as-of date:
   correctness and any required companion declarations.
 - **Compatibility policy:** `sinceBuild`/open-ended `untilBuild` — does this match
   current JetBrains recommendations and Plugin Verifier expectations?
-- **Deprecated API avoidance** for the 261 baseline; internal/experimental API
+- **Deprecated API avoidance** for the 262 baseline; internal/experimental API
   usage that could break across versions.
 - **i18n/bundle** conventions (`DynamicBundle`, `@Nls`, `@PropertyKey`).
 

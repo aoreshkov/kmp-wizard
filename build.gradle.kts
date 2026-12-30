@@ -158,7 +158,8 @@ val pluginDescription = """
     </table>
     <p>Pro is a one-time purchase. Personal and organization licenses available.</p>
 
-    <p><b>Requirements:</b> IntelliJ IDEA or Android Studio (2026.1+). Generated projects
+    <p><b>Requirements:</b> IntelliJ IDEA 2026.2+ or Android Studio Rabbit (2026.2.1)+.
+    Syncing a generated project in IntelliJ IDEA needs 2026.3.2 or newer. Generated projects
     build with Gradle and run on Android (SDK 24+), Desktop (JVM) and iOS.</p>
 
     <p><b>Resources:</b> the plugin is open source (MIT) —
@@ -228,6 +229,32 @@ intellijPlatform {
             create(IntelliJPlatformType.AndroidStudio, libs.versions.android.studio.next.get())
         }
     }
+}
+
+// The IDE the plugin compiles against is the oldest supported one, and no IntelliJ IDEA
+// that old can sync a generated project (AGP version). So `runIde` hands over to this task,
+// which launches a newer IDEA. Pass options such as --debug-jvm to runIdeLatest itself.
+val runIdeLatest by intellijPlatformTesting.runIde.registering {
+    type = IntelliJPlatformType.IntellijIdea
+    version = libs.versions.run.ide.version.get()
+    plugins {
+        // Since 2026.3 the Android plugin is published per OS and CPU. compatiblePlugin()
+        // does not take the host into account, hence the explicit suffix.
+        val osName = System.getProperty("os.name").lowercase()
+        val os = when {
+            osName.startsWith("windows") -> "windows"
+            osName.startsWith("mac") -> "mac"
+            else -> "linux"
+        }
+        val arch = if (System.getProperty("os.arch") == "aarch64") "arm64" else "x86_64"
+        plugin("org.jetbrains.android", "${libs.versions.run.ide.android.plugin.get()}-$os-$arch")
+    }
+}
+
+tasks.runIde {
+    // A disabled task still runs what it depends on.
+    enabled = false
+    dependsOn(runIdeLatest.name)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -13,8 +13,8 @@ body:
     id: ide-version
     attributes:
       label: IDE version and build number
-      description: Help → About (e.g. IntelliJ IDEA 2026.1.1, Build #IC-261.x)
-      placeholder: IntelliJ IDEA 2026.1.1 (IC-261.x)
+      description: Help → About (e.g. IntelliJ IDEA 2026.3.2, Build #IU-263.x)
+      placeholder: IntelliJ IDEA 2026.3.2 (IU-263.x)
     validations:
       required: true
   - type: input
