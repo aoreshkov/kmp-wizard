@@ -53,8 +53,10 @@ internal object WizardInputValidation {
      * rendering to one of them redeclares it (`val id: String, val id: String`):
      * - `{{FEATURE_NAME}}` (core/model) and `{{FEATURE_NAME}}Entity` (core/database):
      *   `id`, plus the entity's sync metadata `updatedAt`, `isDeleted`, `pendingSync`;
-     * - `{{FEATURE_NAME}}EditUiState.Editing` (feature/impl `{{FEATURE_NAME}}EditViewModel.kt`):
-     *   `isEditMode`, `isSaving`, `isSaved`, `saveError`, `isValid`.
+     * - `{{FEATURE_NAME}}EditViewModel` (feature/impl), which holds the field's text:
+     *   `savedStateHandle`, `seeded`, `programmaticText`, `uiState`;
+     * - `{{FEATURE_NAME}}EditUiState.Editing` (same file), which declares only
+     *   `{{FIELD_NAME}}Touched`: `isEditMode`, `isSaving`, `isSaved`, `saveError`.
      *
      * A drift-guard test re-derives this set from the bundled templates, so a ledger bump
      * that adds a member fails the build instead of shipping the collision.
@@ -62,15 +64,33 @@ internal object WizardInputValidation {
     val TEMPLATE_RESERVED_FIELDS: Set<String> =
         setOf(
             "id", "updatedAt", "isDeleted", "pendingSync",
-            "isEditMode", "isSaving", "isSaved", "saveError", "isValid",
+            "savedStateHandle", "seeded", "programmaticText", "uiState",
+            "isEditMode", "isSaving", "isSaved", "saveError",
         )
 
     /**
      * Suffixes of the members the templates derive from the field
-     * (`{{FIELD_NAME}}Touched`, `{{FIELD_NAME}}Error` in the edit UI state). Field `save`
-     * derives `saveError`, which clashes with a fixed member just like a direct hit.
+     * (`{{FIELD_NAME}}Touched` in the edit UI state). A derived member can clash with a
+     * fixed one just like a direct hit.
      */
-    val TEMPLATE_FIELD_DERIVED_SUFFIXES: List<String> = listOf("Touched", "Error")
+    val TEMPLATE_FIELD_DERIVED_SUFFIXES: List<String> = listOf("Touched")
+
+    /**
+     * Members named after the feature that `{{FEATURE_NAME}}EditViewModel` declares next to
+     * `{{FIELD_NAME}}`, as the templates spell them: with feature `note`, a field `note_id`
+     * redeclares `noteId`. Guarded by the same drift test as [TEMPLATE_RESERVED_FIELDS].
+     */
+    val TEMPLATE_FEATURE_DERIVED_MEMBERS: Set<String> = setOf(
+        "{{FEATURE_NAME_CAMEL}}Id",
+        "get{{FEATURE_NAME}}UseCase",
+        "save{{FEATURE_NAME}}UseCase",
+    )
+
+    /**
+     * Fields whose label repeats a button label on the edit screen. The project compiles,
+     * but its UI tests look the button up by text (`onNodeWithText("Save")`) and find two.
+     */
+    private val TEMPLATE_BUTTON_LABEL_FIELDS: Set<String> = setOf("save")
 
     /** Derives a package segment from a project name: lowercased, non-[a-z0-9] stripped. */
     fun sanitize(name: String): String =
@@ -142,20 +162,27 @@ internal object WizardInputValidation {
         isWellFormedIdentifier(identifier) && !isReservedIdentifier(identifier)
 
     /**
-     * The fixed template member [field] would clash with — as itself or through one of
-     * its derived members ([TEMPLATE_FIELD_DERIVED_SUFFIXES]) — or `null` if it clashes
-     * with none. Compared in camelCase, the form the templates declare the field in.
+     * The template member [field] would clash with in a project whose feature is [feature] —
+     * as itself or through one of its derived members ([TEMPLATE_FIELD_DERIVED_SUFFIXES]) —
+     * or the button whose label it repeats, or `null` if it clashes with none. Compared in
+     * camelCase, the form the templates declare the field in.
      */
-    fun templateMemberCollision(field: String): String? {
+    fun templateMemberCollision(field: String, feature: String): String? {
         val camel = field.toCamelCase()
+        if (camel in TEMPLATE_BUTTON_LABEL_FIELDS) return camel
+        val members = TEMPLATE_RESERVED_FIELDS + TEMPLATE_FEATURE_DERIVED_MEMBERS.map { member ->
+            member
+                .replace("{{FEATURE_NAME_CAMEL}}", feature.toCamelCase())
+                .replace("{{FEATURE_NAME}}", feature.toPascalCase())
+        }
         return (listOf("") + TEMPLATE_FIELD_DERIVED_SUFFIXES)
             .map { suffix -> camel + suffix }
-            .firstOrNull { it in TEMPLATE_RESERVED_FIELDS }
+            .firstOrNull { it in members }
     }
 
-    /** A valid identifier that also leaves the generated model compilable. */
-    fun isValidFieldName(field: String): Boolean =
-        isValidIdentifier(field) && templateMemberCollision(field) == null
+    /** A valid identifier that also leaves the model generated for [feature] compilable. */
+    fun isValidFieldName(field: String, feature: String): Boolean =
+        isValidIdentifier(field) && templateMemberCollision(field, feature) == null
 
     /**
      * Normalizes a free-form feature/field name to the canonical snake_case form the IDEA

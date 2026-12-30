@@ -26,6 +26,10 @@ import com.intellij.openapi.externalSystem.task.TaskCallback
 import com.intellij.openapi.externalSystem.util.ExternalSystemUtil
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.observable.util.not
+import com.intellij.openapi.ui.ValidationInfo
+import com.intellij.openapi.ui.validation.WHEN_PROPERTY_CHANGED
+import com.intellij.openapi.ui.validation.WHEN_TEXT_CHANGED
+import com.intellij.openapi.ui.validation.invoke
 import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.components.Service
@@ -38,6 +42,7 @@ import com.intellij.platform.ide.progress.withBackgroundProgress
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
+import com.intellij.ui.layout.ValidationInfoBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -382,6 +387,17 @@ class KMPProjectWizard : GeneratorNewProjectWizard {
             }
         }
 
+        private fun ValidationInfoBuilder.validateFieldName(name: String): ValidationInfo? = when {
+            name.isBlank() -> error(KMPWizardBundle.message("settings.field.error.empty"))
+            !WizardInputValidation.isWellFormedIdentifier(name) ->
+                error(KMPWizardBundle.message("settings.identifier.error.charset"))
+            WizardInputValidation.isReservedIdentifier(name) ->
+                error(KMPWizardBundle.message("settings.identifier.error.reserved", name))
+            else -> WizardInputValidation.templateMemberCollision(name, featureName.trim())?.let { member ->
+                error(KMPWizardBundle.message("settings.field.error.templateMember", name, member))
+            }
+        }
+
         override fun setupUI(builder: Panel) {
             with(builder) {
                 row(KMPWizardBundle.message("settings.package.label")) {
@@ -422,19 +438,14 @@ class KMPProjectWizard : GeneratorNewProjectWizard {
                     textField()
                         .bindText(fieldNameProperty)
                         .comment(KMPWizardBundle.message("settings.field.comment"))
-                        .validationOnInput {
-                            val name = it.text.trim()
-                            when {
-                                name.isBlank() -> error(KMPWizardBundle.message("settings.field.error.empty"))
-                                !WizardInputValidation.isWellFormedIdentifier(name) ->
-                                    error(KMPWizardBundle.message("settings.identifier.error.charset"))
-                                WizardInputValidation.isReservedIdentifier(name) ->
-                                    error(KMPWizardBundle.message("settings.identifier.error.reserved", name))
-                                else -> WizardInputValidation.templateMemberCollision(name)?.let { member ->
-                                    error(KMPWizardBundle.message("settings.field.error.templateMember", name, member))
-                                }
-                            }
-                        }
+                        // The clash check also depends on the feature name, so editing that must
+                        // re-check this field. A custom requestor replaces the default one, hence both.
+                        .validationRequestor(WHEN_TEXT_CHANGED)
+                        .validationRequestor(WHEN_PROPERTY_CHANGED(featureNameProperty))
+                        // On input and on Create: Create runs only the apply-time validations.
+                        // (`validationInfo` registers both, but is experimental API.)
+                        .validationOnInput { validateFieldName(it.text.trim()) }
+                        .validationOnApply { validateFieldName(it.text.trim()) }
                 }
 
                 row(KMPWizardBundle.message("settings.testValue.label")) {

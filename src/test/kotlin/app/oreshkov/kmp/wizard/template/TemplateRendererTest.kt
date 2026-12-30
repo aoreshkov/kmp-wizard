@@ -108,7 +108,8 @@ class TemplateRendererTest {
     }
 
     @Test fun `a field name that clashes with a generated member fails fast`() {
-        for (bad in listOf("id", "updated_at", "save", "is_valid")) {
+        val featureId = "${defaultSettings.featureName}_id"
+        for (bad in listOf("id", "updated_at", "save", "ui_state", featureId)) {
             assertTrue("field \"$bad\" must be rejected", runCatching {
                 TemplateRenderer.buildSubstitutions(defaultSettings.copy(fieldName = bad))
             }.exceptionOrNull() is IllegalArgumentException)

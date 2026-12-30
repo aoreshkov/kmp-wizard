@@ -99,21 +99,40 @@ class WizardInputValidationTest {
             "is_edit_mode" to "isEditMode",
             "is_saving" to "isSaving",
             "is_saved" to "isSaved",
-            "is_valid" to "isValid",
             "save_error" to "saveError",
-            // Derived clash: the UI state declares `{{FIELD_NAME}}Error` next to `saveError`.
-            "save" to "saveError",
+            "saved_state_handle" to "savedStateHandle",
+            "seeded" to "seeded",
+            "programmatic_text" to "programmaticText",
+            "ui_state" to "uiState",
+            // Not a member: the field's label would repeat the Save button's.
+            "save" to "save",
         )) {
             assertTrue("$field is a valid identifier on its own", WizardInputValidation.isValidIdentifier(field))
-            assertEquals(field, member, WizardInputValidation.templateMemberCollision(field))
-            assertFalse("$field must be rejected as a field name", WizardInputValidation.isValidFieldName(field))
+            assertEquals(field, member, WizardInputValidation.templateMemberCollision(field, "note"))
+            assertFalse("$field must be rejected as a field name", WizardInputValidation.isValidFieldName(field, "note"))
+        }
+    }
+
+    @Test fun `field names that redeclare a member named after the feature are rejected`() {
+        for ((feature, field, member) in listOf(
+            Triple("note", "note_id", "noteId"),
+            Triple("my_feature", "my_feature_id", "myFeatureId"),
+            Triple("note", "get_note_use_case", "getNoteUseCase"),
+            Triple("my_feature", "save_my_feature_use_case", "saveMyFeatureUseCase"),
+        )) {
+            assertEquals(field, member, WizardInputValidation.templateMemberCollision(field, feature))
+            assertFalse("$feature/$field must be rejected", WizardInputValidation.isValidFieldName(field, feature))
+            assertTrue("$field is fine for another feature", WizardInputValidation.isValidFieldName(field, "task"))
         }
     }
 
     @Test fun `ordinary field names do not clash`() {
-        for (field in listOf("content", "title", "user_name", "identifier", "ids", "saved", "valid")) {
-            assertEquals(field, null, WizardInputValidation.templateMemberCollision(field))
-            assertTrue("$field must be accepted", WizardInputValidation.isValidFieldName(field))
+        // `note`, `text` and `index` used to break generated projects; ledger 1.12.1 fixed them.
+        for (field in listOf(
+            "content", "title", "user_name", "identifier", "ids", "saved", "valid", "note", "text", "index", "note_ids",
+        )) {
+            assertEquals(field, null, WizardInputValidation.templateMemberCollision(field, "note"))
+            assertTrue("$field must be accepted", WizardInputValidation.isValidFieldName(field, "note"))
         }
     }
 
